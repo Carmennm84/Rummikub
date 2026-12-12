@@ -77,7 +77,7 @@ header{display:grid;grid-template-columns:1fr auto;align-items:start;gap:6px}#bo
 <div class="bar"><button class="act" id="undo">Deshacer</button><button class="act" id="sort">Ordenar</button><button class="act main" id="go">Robar ficha</button></div></footer>
 </div>
 <div id="modal"><div><section id="logo"></section><h2 id="mt"></h2><p id="mp"></p><section><span class="seg" id="sn"></span><span class="seg" id="st"></span><span class="seg" id="sm"></span></section><button class="act main" style="width:100%" id="again">Jugar</button><button class="act" style="width:100%;margin-top:8px" id="onl">🌐 Online con un amigo</button></div></div>
-<div id="nm"><div><h3 id="nt"></h3><p id="np"></p><textarea id="no" readonly rows="3"></textarea><button class="act" id="nsh">Compartir / copiar</button><textarea id="ni" rows="3" placeholder="Pega aquí el código"></textarea><button class="act main" id="nb"></button><button class="act" id="nx2">Cancelar</button></div></div>
+<div id="nm"><div><h3 id="nt"></h3><p id="np"></p><div id="nc" style="display:none;flex-direction:column;gap:8px"><button class="act main" id="nc1">Crear partida</button><button class="act" id="nc2">Unirme con un código</button></div><textarea id="no" readonly rows="3"></textarea><button class="act" id="nsh">Compartir / copiar</button><textarea id="ni" rows="3" placeholder="Código"></textarea><button class="act main" id="nb"></button><button class="act" id="nx2">Cancelar</button></div></div>
 <script>
 const $=s=>document.querySelector(s);
 let G,T={},uid=0,sid=0,DL=0,W={me:0,pc:0};
@@ -239,7 +239,7 @@ async function enc(o){const s=JSON.stringify(o);if(window.CompressionStream){con
 async function dec(c){c=c.replace(/\s/g,"");const u=Uint8Array.from(atob(c.slice(1).replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));if(c[0]=="1"){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return JSON.parse(await new Response(st).text())}return JSON.parse(new TextDecoder().decode(u))}
 function gathered(pc){return new Promise(r=>{if(pc.iceGatheringState=="complete")return r();const f=()=>{if(pc.iceGatheringState=="complete"){pc.removeEventListener("icegatheringstatechange",f);r()}};pc.addEventListener("icegatheringstatechange",f);setTimeout(r,5000)})}
 function onNet(d){
- if(d.t=="hi"){NET.gname=d.n;if(!NET.me){$("#nm").classList.remove("on");modal("Conectado","Se une "+d.n+". ¡Empieza la partida!");setTimeout(newGame,900)}}
+ if(d.t=="hi"){NET.gname=d.n;$("#nm").classList.remove("on");if(!NET.me){modal("Conectado","Se une "+d.n+". ¡Empieza la partida!");setTimeout(newGame,900)}}
  if(d.t=="s")onState(d.S);
  if(d.t=="e"){const N=d.S.P.length;load(d.S,NET.me);NETEND=1;finish((d.w-NET.me+N)%N);NETEND=0}
 }
@@ -250,25 +250,55 @@ function chan(dc){
  dc.onclose=()=>{if(NET){NET=null;if(G)G.over=1;modal("Se cortó la conexión","Tu amigo se ha desconectado.")}};
 }
 function netUI(t,p,code,fn,btn){
- $("#nt").textContent=t;$("#np").textContent=p;$("#no").value=code;
+ $("#nt").textContent=t;$("#np").textContent=p;$("#no").value=code;$("#nc").style.display="none";
  $("#no").style.display=$("#nsh").style.display=code?"":"none";
  $("#ni").value="";$("#ni").style.display=$("#nb").style.display=fn?"":"none";$("#nb").textContent=btn||"";
  $("#nm").classList.add("on");
- $("#nb").onclick=async()=>{$("#nb").disabled=true;try{const r=await fn($("#ni").value);if(r)netUI("Ahora envía este código a tu amigo","Cuando lo pegue y pulse Conectar, empezáis.",r,null)}catch(e){$("#np").textContent="Código no válido. Pídele que lo copie otra vez, entero."}$("#nb").disabled=false};
+ $("#nb").onclick=async()=>{$("#nb").disabled=true;try{const r=await fn($("#ni").value);if(r)netUI("Ahora envía este código a tu amigo","Cuando lo pegue y pulse Conectar, empezáis.",r,null)}catch(e){if(NET&&NET.manual)$("#np").textContent="Código no válido. Pídele que lo copie otra vez, entero.";else{$("#np").textContent="No pude conectar con el servicio de salas.";manualAsk(NET&&!NET.me)}}$("#nb").disabled=false};
 }
-async function hostStart(){
+async function hostManual(){NET.manual=1;NET.pc&&NET.pc.close();NET.es&&NET.es.close();
  const pc=NET.pc=new RTCPeerConnection(ICE);chan(pc.createDataChannel("rk"));
  $("#nt").textContent="Preparando…";$("#nm").classList.add("on");
  await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
  const code=await enc({s:pc.localDescription.sdp});
  netUI("Paso 1: envía este código a tu amigo","Cuando te devuelva el suyo, pégalo abajo y pulsa Conectar.",code,async v=>{await pc.setRemoteDescription({type:"answer",sdp:(await dec(v)).s})},"Conectar");
 }
-function guestStart(){
+function guestManual(){NET.manual=1;NET.pc&&NET.pc.close();
  netUI("Pega el código de tu amigo","Después te saldrá un código para devolverle.","",async v=>{
   const o=await dec(v),pc=NET.pc=new RTCPeerConnection(ICE);pc.ondatachannel=e=>chan(e.channel);
   await pc.setRemoteDescription({type:"offer",sdp:o.s});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
   return await enc({s:pc.localDescription.sdp});
  },"Continuar");
+}
+const tp=c=>"https://ntfy.sh/rummikub-"+c.toLowerCase();
+function manualAsk(host){if(confirm("No pude conectar con el servicio de salas.\n\n¿Probar a mano, intercambiando códigos largos?"))(host?hostManual:guestManual)();else $("#nx2").click()}
+function choose(){netUI("Online con un amigo","¿Qué quieres hacer?","",null);$("#nc").style.display="flex"}
+async function hostStart(){
+ NET.role="host";NET.me=0;
+ const a="ABCDEFGHJKLMNPQRSTUVWXYZ",code=Array.from({length:5},()=>a[Math.random()*a.length|0]).join("");
+ try{
+  netUI("Preparando…","","",null);
+  const pc=NET.pc=new RTCPeerConnection(ICE);chan(pc.createDataChannel("rk"));
+  await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
+  const off=await enc({s:pc.localDescription.sdp});if(off.length>3900)throw 0;
+  const r=await fetch(tp(code),{method:"POST",body:"O:"+off});if(!r.ok)throw 0;
+  const es=NET.es=new EventSource(tp(code)+"/sse");
+  es.onmessage=async e=>{try{const m=JSON.parse(e.data);if(m.event=="message"&&m.message.startsWith("A:")){es.close();await pc.setRemoteDescription({type:"answer",sdp:(await dec(m.message.slice(2))).s});netUI("Conectando…","Un momento…","",null)}}catch(x){}};
+  netUI("Tu código: "+code,"Díselo a tu amigo. Cuando lo escriba, empezaréis solos.","",null);
+ }catch(e){manualAsk(true)}
+}
+function guestStart(){
+ NET.role="guest";NET.me=1;
+ netUI("Unirme a una partida","Escribe el código que te dé tu amigo.","",async v=>{
+  const code=v.trim().toUpperCase();if(code.length<4)throw 0;
+  const txt=await(await fetch(tp(code)+"/json?poll=1&since=all")).text();
+  const offs=txt.split("\n").filter(Boolean).map(l=>JSON.parse(l)).filter(m=>m.event=="message"&&m.message.startsWith("O:"));
+  if(!offs.length){$("#np").textContent="No encuentro esa partida. Revisa el código.";return}
+  const o=await dec(offs[offs.length-1].message.slice(2)),pc=NET.pc=new RTCPeerConnection(ICE);pc.ondatachannel=e=>chan(e.channel);
+  await pc.setRemoteDescription({type:"offer",sdp:o.s});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);
+  const r=await fetch(tp(code),{method:"POST",body:"A:"+await enc({s:pc.localDescription.sdp})});if(!r.ok)throw 0;
+  netUI("Conectando…","Un momento…","",null);
+ },"Unirme");
 }
 async function peek(i){const els=[...document.querySelectorAll("#board .set")].sort(()=>Math.random()-.5).slice(0,1+(Math.random()*3|0));for(const e of els){e.style.boxShadow="0 0 0 3px "+COL[i];e.scrollIntoView({block:"nearest",behavior:"smooth"});await wait(550);e.style.boxShadow="";await wait(150)}}
 const NAMES=["Doña Fichas","Paco el Comodín","Sr. Escalera","Maru Trampas","Don Joker","La Abuela Ninja","Pepe Piernas","Tía Rummi","Capitán Bolsa","Manolo Manitas","Lola Mento","Fermín Fichas","Rosa Melano","Bruja Piruja","Chema Chaquetas","Nuria Nietas"];
@@ -504,12 +534,11 @@ $("#again").onclick=()=>NET&&NET.me?modal("Esperando…","Tu amigo decide cuánd
 $("#onl").onclick=()=>{
  if(!window.RTCPeerConnection){modal("Online no disponible","Tu navegador no admite conexiones directas.");return}
  const nm=prompt("Tu nombre","Jugador");if(nm===null)return;
- const host=confirm("¿Crear una partida nueva?\n\nAceptar = crear partida\nCancelar = unirme a la de mi amigo");
- NET={role:host?"host":"guest",me:host?0:1,name:nm||"Jugador",gname:"Amigo"};
- host?hostStart():guestStart();
+ NET={name:nm||"Jugador",gname:"Amigo"};choose();
 };
+$("#nc1").onclick=()=>hostStart();$("#nc2").onclick=()=>guestStart();
 $("#nsh").onclick=()=>{const c=$("#no").value;if(navigator.share)navigator.share({text:c}).catch(()=>{});else{$("#no").select();navigator.clipboard&&navigator.clipboard.writeText(c)}};
-$("#nx2").onclick=()=>{$("#nm").classList.remove("on");if(NET&&NET.pc)NET.pc.close();NET=null};
+$("#nx2").onclick=()=>{$("#nm").classList.remove("on");if(NET){NET.pc&&NET.pc.close();NET.es&&NET.es.close()}NET=null};
 seg("#sn",[1,2,3],"n",v=>v+(v>1?" rivales":" rival"));
 seg("#st",[30,60,90,0],"t",v=>v?v+" s":"Sin límite");
 seg("#sm",[0,1,2],"m",v=>["Partida libre","Reto: 3 seguidas ("+S.streak+"/3)","Reto: ganar con "+OPT.x+"+ puntos"][v]);

@@ -15,11 +15,10 @@ Juego de Rummikub contra 1 a 3 computadoras, sin anuncios. Funciona en el navega
 3. Saldrá con el icono de las fichas 5-6-7. Una vez cargado, también funciona sin conexión.
 
 ## Jugar online con un amigo
-1. Los dos abrís la app (necesita conexión).
-2. Uno pulsa **🌐 Online con un amigo**, escribe su nombre y deja el código vacío. Le saldrá un código de 4 caracteres.
-3. El otro pulsa lo mismo, escribe su nombre y pone ese código.
-4. Empieza la partida. Con 2 o 3 rivales en los ajustes se suman computadoras (1 rival = solo tu amigo).
-Solo la persona que creó la partida puede empezar otra.
+1. Persona A: **🌐 Online con un amigo**, escribe su nombre y pulsa **Crear partida**. Le sale un código de 5 letras.
+2. Persona B: **🌐 Online con un amigo**, escribe su nombre, pulsa **Unirme con un código** y escribe ese código.
+3. Se conectan solos y empieza la partida. Con 2 o 3 rivales en los ajustes se suman computadoras (1 rival = solo tu amigo).
+Solo la persona que creó la partida puede empezar otra. Si el servicio de salas falla, la app ofrece conectar a mano intercambiando códigos largos.
 
 ## Compartirlo
 Pasa el enlace de GitHub Pages. Cada persona lo instala igual y su marcador de victorias se guarda en su propio móvil.
