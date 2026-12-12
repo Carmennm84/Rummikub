@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rummikub">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <title>Rummikub</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -226,7 +226,7 @@ function load(S,me){
 }
 function onState(S){
  let first=0;
- if(!G||G.over){first=1;initTiles();G={pile:[],rack:[],bots:[],sets:[],melded:{me:0},sel:new Set(),turn:1,fresh:new Set(),passes:0,sort:"color",over:0,dl:0,brk:new Set(),mode:-1,mark:{},log:[]}}
+ if(!G||G.over){first=1;initTiles();G={pile:[],rack:[],bots:[],sets:[],melded:{me:0},sel:new Set(),turn:1,fresh:new Set(),passes:0,sort:"color",over:0,dl:0,brk:new Set(),mode:-1,mark:{},log:[],snap:{sets:[],rack:[]}}}
  load(S,NET.me);if(first)sortRack();$("#modal").classList.remove("on");
  if(!G.turn){startTurn(S.m||"Tu turno.");snd("turn")}
  else if(!NET.me&&!G.bots[G.turn-1].h){render(S.m||"");setTimeout(botTurn,700)}
@@ -245,9 +245,9 @@ function netStart(name,code){
   });
   c.on("close",()=>{if(NET){NET=null;if(G)G.over=1;modal("Se cortó la conexión","Tu amigo se ha desconectado.")}});
  };
- if(host){pr.on("open",()=>modal("Tu código: "+id.slice(4),"Díselo a tu amigo y espera a que se una…"));pr.on("connection",wire)}
+ if(host){pr.on("open",()=>{clearTimeout(to);modal("Tu código: "+id.slice(4),"Díselo a tu amigo y espera a que se una…")});pr.on("connection",wire)}
  else pr.on("open",()=>wire(pr.connect("rkb-"+code)));
- pr.on("error",e=>{clearTimeout(to);modal("No pude conectar",e.type=="peer-unavailable"?"Ese código no existe.":"Error de conexión.");NET=null});
+ pr.on("error",e=>{clearTimeout(to);modal("No pude conectar",e.type=="peer-unavailable"?"Ese código no existe.":"Error de conexión ("+e.type+").");NET=null});
 }
 async function peek(i){const els=[...document.querySelectorAll("#board .set")].sort(()=>Math.random()-.5).slice(0,1+(Math.random()*3|0));for(const e of els){e.style.boxShadow="0 0 0 3px "+COL[i];e.scrollIntoView({block:"nearest",behavior:"smooth"});await wait(550);e.style.boxShadow="";await wait(150)}}
 const NAMES=["Doña Fichas","Paco el Comodín","Sr. Escalera","Maru Trampas","Don Joker","La Abuela Ninja","Pepe Piernas","Tía Rummi","Capitán Bolsa","Manolo Manitas","Lola Mento","Fermín Fichas","Rosa Melano","Bruja Piruja","Chema Chaquetas","Nuria Nietas"];
